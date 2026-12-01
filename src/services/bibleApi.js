@@ -1,8 +1,10 @@
 import {
   BIBLE_API_BASE,
-  BIBLE_TRANSLATION,
+  DEFAULT_TRANSLATION,
   REQUEST_RETRIES,
   REQUEST_TIMEOUT_MS,
+  normalizeTranslation,
+  translationLabel,
 } from '../config/bible'
 import { cleanVerseText } from '../lib/sanitize'
 
@@ -16,20 +18,24 @@ export class BibleApiError extends Error {
   }
 }
 
-export function getApiErrorMessage(error) {
-  if (!error) return 'Não foi possível carregar o capítulo.'
-  if (error.code === 'not-found') return 'Capítulo não encontrado.'
+export function getApiErrorMessage(error, translation) {
+  const version = translation ? ` (${translationLabel(translation)})` : ''
+
+  if (!error) return `Não foi possível carregar o capítulo${version}.`
+  if (error.code === 'not-found') {
+    return `Capítulo não encontrado${version}.`
+  }
   if (error.code === 'empty') {
-    return 'Nenhum versículo encontrado para esta referência.'
+    return `Nenhum versículo encontrado para esta referência${version}.`
   }
   if (error.code === 'timeout') {
-    return 'Não foi possível carregar o capítulo. Verifique sua conexão.'
+    return `Não foi possível carregar o capítulo${version}. Verifique sua conexão.`
   }
-  return 'Não foi possível carregar o capítulo. Verifique sua conexão.'
+  return `Não foi possível carregar o capítulo${version}. Verifique sua conexão.`
 }
 
-function chapterKey(bookId, chapter) {
-  return `${BIBLE_TRANSLATION}/${bookId}/${chapter}`
+function chapterKey(translation, bookId, chapter) {
+  return `${translation}/${bookId}/${chapter}`
 }
 
 function extractVerses(payload) {
@@ -92,21 +98,26 @@ async function requestJson(url) {
 }
 
 /**
- * Lista os versículos de um capítulo (cache em memória por sessão).
+ * Lista os versículos de um capítulo (cache em memória por sessão e versão).
  * @returns {Promise<{verse:number,text:string}[]>}
  */
-export async function fetchChapter(bookId, chapter) {
+export async function fetchChapter(
+  bookId,
+  chapter,
+  translation = DEFAULT_TRANSLATION,
+) {
   const id = Number(bookId)
   const chapterNumber = Number(chapter)
+  const version = normalizeTranslation(translation)
 
   if (!id || !chapterNumber) {
     throw new BibleApiError('invalid', 'Referência inválida.')
   }
 
-  const key = chapterKey(id, chapterNumber)
+  const key = chapterKey(version, id, chapterNumber)
   if (chapterCache.has(key)) return chapterCache.get(key)
 
-  const url = `${BIBLE_API_BASE}/get-text/${BIBLE_TRANSLATION}/${id}/${chapterNumber}/`
+  const url = `${BIBLE_API_BASE}/get-text/${version}/${id}/${chapterNumber}/`
   const payload = await requestJson(url)
   const verses = extractVerses(payload)
 
@@ -119,23 +130,29 @@ export async function fetchChapter(bookId, chapter) {
   return verses
 }
 
-export async function fetchVerse(bookId, chapter, verse) {
+export async function fetchVerse(
+  bookId,
+  chapter,
+  verse,
+  translation = DEFAULT_TRANSLATION,
+) {
   const id = Number(bookId)
   const chapterNumber = Number(chapter)
   const verseNumber = Number(verse)
+  const version = normalizeTranslation(translation)
 
   if (!id || !chapterNumber || !verseNumber) {
     throw new BibleApiError('invalid', 'Referência inválida.')
   }
 
-  const cached = chapterCache.get(chapterKey(id, chapterNumber))
+  const cached = chapterCache.get(chapterKey(version, id, chapterNumber))
   if (cached) {
     const found = cached.find((item) => item.verse === verseNumber)
     if (found) return found.text
     throw new BibleApiError('empty', 'Versículo não encontrado.')
   }
 
-  const url = `${BIBLE_API_BASE}/get-verse/${BIBLE_TRANSLATION}/${id}/${chapterNumber}/${verseNumber}/`
+  const url = `${BIBLE_API_BASE}/get-verse/${version}/${id}/${chapterNumber}/${verseNumber}/`
   const payload = await requestJson(url)
   const text = cleanVerseText(payload?.text ?? '')
 
@@ -146,5 +163,3 @@ export async function fetchVerse(bookId, chapter, verse) {
 export function clearChapterCache() {
   chapterCache.clear()
 }
-
-export { BIBLE_TRANSLATION }

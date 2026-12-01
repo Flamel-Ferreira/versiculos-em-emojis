@@ -22,7 +22,19 @@ function buildCandidates(char) {
   return candidates
 }
 
-export function Emoji({ char, size = 32, className, decorative = true }) {
+/**
+ * Emoji em imagem (Apple via CDN) com fallback para o emoji nativo.
+ *
+ * `size` é fixo em pixels; `emSize` (ex.: "1.4em") deixa o emoji fluido,
+ * acompanhando o font-size do contêiner — usado no modo tela cheia.
+ */
+export function Emoji({
+  char,
+  size = 32,
+  emSize = null,
+  className,
+  decorative = true,
+}) {
   const candidates = useMemo(() => buildCandidates(char ?? ''), [char])
   const [index, setIndex] = useState(0)
 
@@ -33,12 +45,18 @@ export function Emoji({ char, size = 32, className, decorative = true }) {
   if (!char) return null
 
   const useNative = index >= candidates.length
+  const fluid = Boolean(emSize)
 
   if (useNative) {
     return (
       <span
         className={cn('inline-block select-none leading-none', className)}
-        style={{ fontSize: size, width: size, height: size, lineHeight: 1 }}
+        style={{
+          fontSize: fluid ? emSize : size,
+          width: fluid ? emSize : size,
+          height: fluid ? emSize : size,
+          lineHeight: 1,
+        }}
         role={decorative ? undefined : 'img'}
         aria-label={decorative ? undefined : char}
         aria-hidden={decorative ? 'true' : undefined}
@@ -53,13 +71,13 @@ export function Emoji({ char, size = 32, className, decorative = true }) {
       src={`${CDN_BASE}/${candidates[index]}.png`}
       alt={decorative ? '' : char}
       aria-hidden={decorative ? 'true' : undefined}
-      width={size}
-      height={size}
+      width={fluid ? undefined : size}
+      height={fluid ? undefined : size}
       loading="lazy"
       draggable={false}
       onError={() => setIndex((value) => value + 1)}
       className={cn('inline-block select-none align-middle', className)}
-      style={{ width: size, height: size }}
+      style={{ width: fluid ? emSize : size, height: fluid ? emSize : size }}
     />
   )
 }

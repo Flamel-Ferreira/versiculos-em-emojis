@@ -1,5 +1,6 @@
 import { getBook } from '../data/bibleBooks'
 import { SEGMENT_COLOR_BY_ID } from '../config/theme'
+import { normalizeTranslation } from '../config/bible'
 import { formatReference, referenceKey } from './format'
 import { normalizeSegments } from './segments'
 import { tokenize } from './tokenize'
@@ -33,7 +34,7 @@ export function createVerse({
       verse: Number(verse),
     },
     referenceLabel: formatReference(book?.name ?? '', chapter, verse),
-    translation,
+    translation: normalizeTranslation(translation),
     fullText: tokens.join(' '),
     tokens,
     segments: normalizeSegments(segments, tokens).map((segment) => ({
@@ -141,10 +142,7 @@ export function normalizeVerse(raw) {
       typeof raw.referenceLabel === 'string' && raw.referenceLabel.trim()
         ? raw.referenceLabel.trim()
         : formatReference(bookName, chapter, verse),
-    translation:
-      typeof raw.translation === 'string' && raw.translation
-        ? raw.translation
-        : 'ARA',
+    translation: normalizeTranslation(raw.translation),
     fullText: tokens.join(' '),
     tokens,
     segments,
@@ -163,6 +161,55 @@ export function normalizeVerse(raw) {
 
 export function verseReferenceKey(verse) {
   return referenceKey(verse?.reference ?? {})
+}
+
+/**
+ * Identidade única de um versículo: referência + versão.
+ * É esta chave que define duplicidade, deduplicação e mesclagem.
+ */
+export function referenceIdentityKey(reference, translation) {
+  return `${normalizeTranslation(translation)}|${referenceKey(reference ?? {})}`
+}
+
+export function verseIdentityKey(verse) {
+  return referenceIdentityKey(verse?.reference, verse?.translation)
+}
+
+/**
+ * Recalcula os dados editoriais de um versículo já salvo, preservando
+ * `id`, `progress` e `createdAt` (o reducer faz o merge do patch).
+ */
+export function reviseVerse(
+  existing,
+  { reference, translation, text, segments } = {},
+) {
+  if (!existing) return null
+
+  const book = getBook(reference?.bookId)
+  const tokens = tokenize(text ?? '').tokens
+  const now = new Date().toISOString()
+
+  return {
+    reference: {
+      bookId: Number(reference?.bookId),
+      bookName: book?.name ?? '',
+      chapter: Number(reference?.chapter),
+      verse: Number(reference?.verse),
+    },
+    referenceLabel: formatReference(
+      book?.name ?? '',
+      reference?.chapter,
+      reference?.verse,
+    ),
+    translation: normalizeTranslation(translation ?? existing.translation),
+    fullText: tokens.join(' '),
+    tokens,
+    segments: normalizeSegments(segments ?? [], tokens).map((segment) => ({
+      ...segment,
+      id: segment.id ?? uid(),
+    })),
+    updatedAt: now,
+  }
 }
 
 export function isValidVerse(verse) {

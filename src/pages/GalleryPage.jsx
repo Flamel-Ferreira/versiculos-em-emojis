@@ -20,6 +20,7 @@ import { VerseCard } from '../components/verses/VerseCard'
 import { ReviewModeModal } from '../components/verses/ReviewModeModal'
 import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
+import { hasEnoughQuizVerses } from '../lib/quiz'
 import { cn } from '../lib/cn'
 
 const MODE_OPTIONS = [
@@ -105,25 +106,26 @@ export function GalleryPage() {
   return (
     <PageContainer className="space-y-5">
       <Card className="space-y-4">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3 w-full">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+          <div className="flex min-w-0 items-center gap-3">
             <BackButton to="/" label="Voltar" />
-            <div>
+            <div className="min-w-0">
               <p className="text-xs font-extrabold uppercase tracking-[0.18em] text-muted">
                 Galeria Bíblica
               </p>
-              <h1 className="text-3xl font-black tracking-tight text-ink">
+              <h1 className="truncate text-3xl font-black tracking-tight text-ink">
                 Versículos
               </h1>
             </div>
-            <SegmentedToggle
-              options={MODE_OPTIONS}
-              value={mode}
-              onChange={changeMode}
-              ariaLabel="Modo da galeria"
-            />
           </div>
 
+          <SegmentedToggle
+            options={MODE_OPTIONS}
+            value={mode}
+            onChange={changeMode}
+            ariaLabel="Modo da galeria"
+            className="w-full sm:ml-auto sm:w-auto"
+          />
         </div>
 
         <div className="flex flex-col gap-3 rounded-2xl bg-surface-muted p-4 sm:flex-row sm:items-center sm:justify-between">
@@ -220,6 +222,9 @@ export function GalleryPage() {
               mode={mode}
               onAction={handleAction}
               onDelete={setDeleteTarget}
+              onEdit={(target) =>
+                navigate(`/versiculos/${target.id}/editar`)
+              }
             />
           ))}
         </div>
@@ -229,7 +234,7 @@ export function GalleryPage() {
         open={Boolean(reviewVerse)}
         onClose={() => setReviewModalVerseId(null)}
         verse={reviewVerse}
-        canQuiz={verses.length >= 3}
+        canQuiz={hasEnoughQuizVerses(verses)}
       />
 
       <ConfirmDialog

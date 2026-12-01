@@ -4,7 +4,8 @@ import {
   SCHEMA_VERSION,
   STORAGE_KEY,
 } from '../config/theme'
-import { normalizeVerse } from '../lib/verseSchema'
+import { normalizeTranslation } from '../config/bible'
+import { normalizeVerse, verseIdentityKey } from '../lib/verseSchema'
 
 let lastLoadWarning = null
 
@@ -75,10 +76,7 @@ export function loadData() {
       ...DEFAULT_SETTINGS,
       ...(parsed.settings && typeof parsed.settings === 'object'
         ? {
-            translation:
-              typeof parsed.settings.translation === 'string'
-                ? parsed.settings.translation
-                : DEFAULT_SETTINGS.translation,
+            translation: normalizeTranslation(parsed.settings.translation),
             soundEnabled: parsed.settings.soundEnabled !== false,
           }
         : {}),
@@ -89,7 +87,7 @@ export function loadData() {
       .map(normalizeVerse)
       .filter((verse) => {
         if (!verse) return false
-        const key = `${verse.reference.bookId}:${verse.reference.chapter}:${verse.reference.verse}`
+        const key = verseIdentityKey(verse)
         if (seen.has(key)) return false
         seen.add(key)
         return true

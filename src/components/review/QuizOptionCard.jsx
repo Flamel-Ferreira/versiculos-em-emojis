@@ -4,6 +4,7 @@ import { cn } from '../../lib/cn'
 export function QuizOptionCard({
   letter,
   referenceLabel,
+  translation,
   text,
   selected,
   disabled,
@@ -33,7 +34,14 @@ export function QuizOptionCard({
       </span>
 
       <span className="min-w-0 flex-1">
-        <span className="block text-sm font-black text-ink">{referenceLabel}</span>
+        <span className="flex flex-wrap items-center gap-1.5">
+          <span className="text-sm font-black text-ink">{referenceLabel}</span>
+          {translation ? (
+            <span className="rounded-full bg-surface-muted px-1.5 py-0.5 text-[10px] font-extrabold uppercase leading-none tracking-wide text-ink-soft">
+              {translation}
+            </span>
+          ) : null}
+        </span>
         <span className="mt-0.5 line-clamp-2 block text-xs font-semibold leading-relaxed text-muted">
           {text}
         </span>

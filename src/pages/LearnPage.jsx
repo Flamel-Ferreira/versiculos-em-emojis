@@ -4,6 +4,7 @@ import { AlertTriangle } from 'lucide-react'
 import { PageContainer } from '../components/layout/PageContainer'
 import { PageTopBar } from '../components/layout/PageTopBar'
 import { MemorizePanel } from '../components/learn/MemorizePanel'
+import { LearnFullscreen } from '../components/learn/LearnFullscreen'
 import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../hooks/useSound'
@@ -19,6 +20,8 @@ export function LearnPage() {
 
   const verse = getVerse(verseId)
   const [hiddenIds, setHiddenIds] = useState(() => new Set())
+  const [fullscreenOpen, setFullscreenOpen] = useState(false)
+  const [textScale, setTextScale] = useState(2)
 
   useEffect(() => {
     if (!ready || verse) return
@@ -68,6 +71,19 @@ export function LearnPage() {
     playReveal()
   }
 
+  function openFullscreen() {
+    setFullscreenOpen(true)
+
+    const root = document.documentElement
+    if (root?.requestFullscreen && !document.fullscreenElement) {
+      root.requestFullscreen().catch(() => {})
+    }
+  }
+
+  function changeScale(next) {
+    setTextScale(Math.min(3, Math.max(1, next)))
+  }
+
   return (
     <PageContainer className="max-w-[980px] space-y-5">
       <PageTopBar
@@ -91,6 +107,19 @@ export function LearnPage() {
         onToggleSegment={toggleSegment}
         onHideAll={hideAll}
         onRevealAll={revealAll}
+        onOpenFullscreen={openFullscreen}
+      />
+
+      <LearnFullscreen
+        open={fullscreenOpen}
+        onClose={() => setFullscreenOpen(false)}
+        verse={verse}
+        hiddenIds={hiddenIds}
+        onToggleSegment={toggleSegment}
+        onHideAll={hideAll}
+        onRevealAll={revealAll}
+        scale={textScale}
+        onScaleChange={changeScale}
       />
     </PageContainer>
   )

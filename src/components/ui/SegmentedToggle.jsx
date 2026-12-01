@@ -1,9 +1,18 @@
 import { cn } from '../../lib/cn'
 
-export function SegmentedToggle({ options = [], value, onChange, ariaLabel }) {
+export function SegmentedToggle({
+  options = [],
+  value,
+  onChange,
+  ariaLabel,
+  className,
+}) {
   return (
     <div
-      className="inline-flex w-full rounded-full bg-surface-muted p-1 sm:w-auto ml-auto"
+      className={cn(
+        'inline-flex rounded-full bg-surface-muted p-1',
+        className,
+      )}
       role="group"
       aria-label={ariaLabel}
     >

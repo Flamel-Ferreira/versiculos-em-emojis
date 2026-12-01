@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { fetchVerse, getApiErrorMessage } from '../services/bibleApi'
 import { tokenize } from '../lib/tokenize'
 
-export function useBibleVerse(bookId, chapter, verse) {
+export function useBibleVerse(bookId, chapter, verse, translation) {
   const [state, setState] = useState({
     text: '',
     tokens: [],
@@ -20,7 +20,7 @@ export function useBibleVerse(bookId, chapter, verse) {
     let active = true
     setState({ text: '', tokens: [], loading: true, error: null })
 
-    fetchVerse(bookId, chapter, verse)
+    fetchVerse(bookId, chapter, verse, translation)
       .then((text) => {
         if (!active) return
         setState({
@@ -36,14 +36,14 @@ export function useBibleVerse(bookId, chapter, verse) {
           text: '',
           tokens: [],
           loading: false,
-          error: getApiErrorMessage(error),
+          error: getApiErrorMessage(error, translation),
         })
       })
 
     return () => {
       active = false
     }
-  }, [bookId, chapter, verse, attempt])
+  }, [bookId, chapter, verse, translation, attempt])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

@@ -13,7 +13,7 @@ export function EmojiBurstLayer() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[60] h-full w-full"
+      className="pointer-events-none fixed inset-0 z-[85] h-full w-full"
     />
   )
 }

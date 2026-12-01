@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
+  BookMarked,
   Database,
   Download,
   Info,
@@ -13,6 +14,7 @@ import { PageContainer } from '../components/layout/PageContainer'
 import { BackButton } from '../components/layout/BackButton'
 import { Card } from '../components/ui/Card'
 import { Button } from '../components/ui/Button'
+import { Select } from '../components/ui/Select'
 import { ConfirmDialog } from '../components/ui/ConfirmDialog'
 import { ImportModeModal } from '../components/settings/ImportModeModal'
 import { EmptyFileModal } from '../components/settings/EmptyFileModal'
@@ -20,7 +22,8 @@ import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
 import { exportBackup, importBackup } from '../services/backup'
 import { APP_NAME } from '../config/theme'
-import { verseReferenceKey } from '../lib/verseSchema'
+import { getTranslation, translationOptions } from '../config/bible'
+import { verseIdentityKey } from '../lib/verseSchema'
 import { cn } from '../lib/cn'
 
 function Toggle({ checked, onChange, label }) {
@@ -132,9 +135,9 @@ export function SettingsPage() {
   function handleMerge() {
     if (!pendingImport) return
 
-    const map = new Map(verses.map((verse) => [verseReferenceKey(verse), verse]))
+    const map = new Map(verses.map((verse) => [verseIdentityKey(verse), verse]))
     pendingImport.verses.forEach((verse) => {
-      map.set(verseReferenceKey(verse), verse)
+      map.set(verseIdentityKey(verse), verse)
     })
 
     const merged = [...map.values()]
@@ -266,6 +269,30 @@ export function SettingsPage() {
             label="Sons de feedback"
           />
         </div>
+
+        <div className="flex flex-col gap-3 rounded-2xl bg-surface-muted px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <BookMarked className="mt-0.5 h-5 w-5 text-muted" />
+            <div>
+              <p className="text-sm font-black text-ink">
+                Versão padrão da Bíblia
+              </p>
+              <p className="text-xs font-semibold text-muted">
+                Pré-selecionada ao cadastrar um novo versículo.
+              </p>
+            </div>
+          </div>
+          <Select
+            className="sm:w-64"
+            ariaLabel="Versão padrão da Bíblia"
+            value={settings.translation}
+            onChange={(value) =>
+              updateSettings({ translation: value || settings.translation })
+            }
+            options={translationOptions()}
+            placeholder="Escolha a versão"
+          />
+        </div>
       </Card>
 
       <Card className="space-y-3">
@@ -280,7 +307,9 @@ export function SettingsPage() {
             <strong className="text-ink">{APP_NAME}</strong> · versão 1.0.0
           </p>
           <p className="text-xs text-muted">
-            Textos bíblicos fornecidos pela API pública bolls.life (tradução ARA).
+            Textos bíblicos fornecidos pela API pública bolls.life. Versão padrão:{' '}
+            {getTranslation(settings.translation).label} —{' '}
+            {getTranslation(settings.translation).name}.
           </p>
         </div>
       </Card>
@@ -306,7 +335,7 @@ export function SettingsPage() {
       <ConfirmDialog
         open={deleteOpen}
         title="Deletar todos os dados?"
-        message="Todos os versículos e progressos serão apagados permanentemente. Esta ação não pode ser desfeita."
+        message="Todos os versículos e progressos serão apagados permanentemente. Suas preferências (som e versão padrão) serão mantidas. Esta ação não pode ser desfeita."
         confirmLabel="Deletar tudo"
         cancelLabel="Cancelar"
         tone="danger"

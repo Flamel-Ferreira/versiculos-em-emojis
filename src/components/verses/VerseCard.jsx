@@ -1,11 +1,11 @@
-import { ArrowRight, Sparkles, Trash2 } from 'lucide-react'
+import { ArrowRight, Pencil, Sparkles, Trash2 } from 'lucide-react'
 import { Card } from '../ui/Card'
 import { Button } from '../ui/Button'
 import { VerseStatusTag } from './VerseStatusTag'
 import { VerseEmojiStrip } from './VerseEmojiStrip'
 import { cn } from '../../lib/cn'
 
-export function VerseCard({ verse, mode = 'learn', onAction, onDelete }) {
+export function VerseCard({ verse, mode = 'learn', onAction, onDelete, onEdit }) {
   const learned = verse.progress.learned
   const reviewModes = verse.progress.reviewModes ?? []
   const hasEnoughSegments = verse.segments.length >= 3
@@ -17,18 +17,31 @@ export function VerseCard({ verse, mode = 'learn', onAction, onDelete }) {
           <h3 className="truncate text-xl font-black tracking-tight text-ink">
             {verse.referenceLabel}
           </h3>
-          <p className="mt-0.5 text-xs font-bold uppercase tracking-wide text-muted">
+          <span className="mt-1 inline-flex items-center rounded-full bg-surface-muted px-2 py-0.5 text-[10px] font-extrabold uppercase leading-none tracking-wide text-ink-soft">
             {verse.translation}
-          </p>
+          </span>
         </div>
-        <button
-          type="button"
-          onClick={() => onDelete?.(verse)}
-          aria-label="Excluir versículo"
-          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger transition hover:bg-[#fdd0d0]"
-        >
-          <Trash2 className="h-4 w-4" />
-        </button>
+
+        <div className="flex shrink-0 items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => onEdit?.(verse)}
+            aria-label={`Editar ${verse.referenceLabel}`}
+            title="Editar versículo"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-surface-muted text-ink-soft transition hover:bg-surface-strong"
+          >
+            <Pencil className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={() => onDelete?.(verse)}
+            aria-label={`Excluir ${verse.referenceLabel}`}
+            title="Excluir versículo"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-danger-soft text-danger transition hover:bg-[#fdd0d0]"
+          >
+            <Trash2 className="h-4 w-4" />
+          </button>
+        </div>
       </div>
 
       <VerseStatusTag

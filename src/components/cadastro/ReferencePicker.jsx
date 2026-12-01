@@ -1,10 +1,16 @@
-import { BookOpen, Hash, ListOrdered } from 'lucide-react'
+import { BookMarked, BookOpen, Hash, ListOrdered } from 'lucide-react'
 import { Select } from '../ui/Select'
 import { BIBLE_BOOKS, getBook } from '../../data/bibleBooks'
+import {
+  DEFAULT_TRANSLATION,
+  translationOptions,
+} from '../../config/bible'
 
 export function ReferencePicker({
   value,
   onChange,
+  translation = DEFAULT_TRANSLATION,
+  onTranslationChange,
   verseOptions = [],
   loadingVerses = false,
   error,
@@ -33,7 +39,18 @@ export function ReferencePicker({
     <div className="rounded-3xl bg-surface-muted p-4 sm:p-5">
       <p className="mb-3 text-sm font-extrabold text-ink">Referência Bíblica:</p>
 
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Select
+          label="Versão"
+          icon={<BookMarked className="h-4 w-4" />}
+          value={translation}
+          disabled={disabled}
+          onChange={(next) =>
+            onTranslationChange?.(next || DEFAULT_TRANSLATION)
+          }
+          options={translationOptions()}
+        />
+
         <Select
           label="Livro"
           icon={<BookOpen className="h-4 w-4" />}

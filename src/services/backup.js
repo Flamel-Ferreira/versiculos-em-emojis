@@ -1,5 +1,5 @@
 import { APP_ID, SCHEMA_VERSION } from '../config/theme'
-import { normalizeVerse } from '../lib/verseSchema'
+import { normalizeVerse, verseIdentityKey } from '../lib/verseSchema'
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024
 
@@ -83,7 +83,7 @@ export async function importBackup(file) {
       return
     }
 
-    const key = `${verse.reference.bookId}:${verse.reference.chapter}:${verse.reference.verse}`
+    const key = verseIdentityKey(verse)
     if (byReference.has(key)) ignored += 1
     // A última entrada vence (deduplicação interna do arquivo).
     byReference.set(key, verse)

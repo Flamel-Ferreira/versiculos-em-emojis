@@ -13,6 +13,7 @@ export function Select({
   error,
   className,
   id,
+  ariaLabel,
 }) {
   const inputId = id ?? `select-${label?.replace(/\s+/g, '-').toLowerCase() ?? 'field'}`
 
@@ -33,6 +34,7 @@ export function Select({
           id={inputId}
           value={value ?? ''}
           disabled={disabled || loading}
+          aria-label={!label ? ariaLabel : undefined}
           onChange={(event) => onChange?.(event.target.value)}
           className={cn(
             'h-14 w-full appearance-none rounded-2xl border bg-surface px-4 text-base font-bold text-ink outline-none transition',

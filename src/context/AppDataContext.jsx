@@ -7,7 +7,7 @@ import {
   useReducer,
 } from 'react'
 import { createInitialData, loadData, saveData, getLastLoadWarning } from '../services/storage'
-import { verseReferenceKey } from '../lib/verseSchema'
+import { referenceIdentityKey, verseIdentityKey } from '../lib/verseSchema'
 
 const AppDataContext = createContext(null)
 
@@ -82,7 +82,13 @@ function reducer(state, action) {
       return { ...state, verses: action.verses }
 
     case 'RESET':
-      return { ...createInitialData(), ready: true, storageWarning: null }
+      // "Deletar tudo" apaga versículos e progressos, mas preserva preferências.
+      return {
+        ...createInitialData(),
+        settings: state.settings,
+        ready: true,
+        storageWarning: null,
+      }
 
     case 'READY':
       return { ...state, ready: true }
@@ -122,10 +128,10 @@ export function AppDataProvider({ children }) {
   )
 
   const hasReference = useCallback(
-    (reference, ignoreId = null) => {
-      const key = `${reference?.bookId}:${reference?.chapter}:${reference?.verse}`
+    (reference, translation, ignoreId = null) => {
+      const key = referenceIdentityKey(reference, translation)
       return state.verses.some(
-        (verse) => verse.id !== ignoreId && verseReferenceKey(verse) === key,
+        (verse) => verse.id !== ignoreId && verseIdentityKey(verse) === key,
       )
     },
     [state.verses],

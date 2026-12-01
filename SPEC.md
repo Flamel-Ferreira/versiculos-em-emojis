@@ -1,8 +1,8 @@
 # SPEC — Versículos em Emojis (v2)
 
 > **Documento de Especificação (Spec-Driven Development)**
-> Status: **Especificação fechada (v1.2)** — aguardando comando explícito para iniciar a Fase 2.
-> Versão: 1.2 · Data: 20/11/2026 · Idioma do produto: pt-BR
+> Status: **Implementado (v1.3)** — quatro fases concluídas (toggle mobile, versões da Bíblia, edição e tela cheia).
+> Versão: 1.3 · Data: 30/11/2026 · Idioma do produto: pt-BR
 
 ---
 
@@ -47,7 +47,7 @@ Aplicação web infantil para **memorização de versículos bíblicos com emoji
 | Header com "Início / Atividades / Professores" | **Substituído** por "Início / Cadastrar / Versículos". |
 | Sugestões rápidas de versículos no cadastro | **Não implementar**. |
 | Texto "Texto principal" à direita do cabeçalho do trecho | **Não implementar**. |
-| Botão de tela cheia no modo aprendizagem | **Não implementar**. |
+| Botão de tela cheia no modo aprendizagem | **Implementado** (v1.3): overlay com texto ampliado, 3 níveis de tamanho e `requestFullscreen` quando disponível. |
 | Barra de progresso no Quiz | **Não implementar**. |
 | Botão "Próximo Nível" na tela de Organização | **Substituído** pelo modal de conclusão (voltar à galeria / tentar novamente). |
 | Texto longo "Qual é a ordem correta dos emojis para: X?" | **Substituído** pela referência em destaque + subtítulo curto. |
@@ -95,11 +95,22 @@ Aplicação web infantil para **memorização de versículos bíblicos com emoji
 
 ```js
 export const BIBLE_API_BASE = 'https://bolls.life';
-export const BIBLE_TRANSLATION = 'ARA'; // Almeida Revista e Atualizada — texto do protótipo
+
+export const BIBLE_TRANSLATIONS = [
+  { id: 'ARA', label: 'ARA', name: 'Almeida Revista e Atualizada' },
+  { id: 'NAA', label: 'NAA', name: 'Nova Almeida Atualizada' },
+  { id: 'NTLH', label: 'NTLH', name: 'Nova Tradução na Linguagem de Hoje' },
+  { id: 'VFL', label: 'VFL', name: 'Versão Fácil de Ler' },
+  { id: 'NVT', label: 'NVT', name: 'Nova Versão Transformadora' },
+  { id: 'ARC09', label: 'ARC', name: 'Almeida Revista e Corrigida' },
+  { id: 'ACF11', label: 'ACF', name: 'Almeida Corrigida Fiel' },
+];
+
+export const DEFAULT_TRANSLATION = 'ARA';
 export const REQUEST_TIMEOUT_MS = 12000;
 ```
 
-> A tradução é uma constante central (`ARA`, conforme decisão **P11**). Não haverá seletor de tradução na UI; trocar de versão é uma alteração de uma linha.
+> **v1.3:** a tradução deixou de ser fixa (revoga P11). O cadastro e a edição têm um seletor de versão, e a versão padrão é configurável em Preferências. O identificador do versículo passa a ser **referência + versão** (ver 5.1). Traduções marcadas como `ablated` na API foram deliberadamente omitidas.
 > A ARA envolve algumas falas em aspas simples (`'...'`). O serviço remove aspas externas antes de tokenizar (ver 12.2).
 
 ---
@@ -369,6 +380,8 @@ Chave: **`vee:data:v1`**
 ```
 
 Regras:
+- `translation` identifica a versão da Bíblia usada no texto (`ARA` por padrão). Valores desconhecidos são normalizados para o padrão ao carregar.
+- **Identidade de um versículo = `translation` + `bookId:chapter:verse`** (`verseIdentityKey`). Duplicidade, deduplicação no `localStorage` e mesclagem de importação usam essa chave. A mesma referência em versões diferentes é permitida (revoga o alcance anterior da P4).
 - `tokens` é derivado de `fullText` no momento do cadastro e persistido para estabilidade.
 - `segments` é ordenado por `startToken` (ordem canônica = ordem dos trechos).
 - `text` é sempre `tokens.slice(startToken, endToken + 1).join(' ')`; validado ao carregar (ver 11.2).
@@ -421,7 +434,7 @@ isStorageAvailable()
 - Aceita `.json` até 5 MB.
 - **Validações de estrutura:** JSON válido → `app === 'versiculos-em-emojis'` → `version <= 1` → `Array.isArray(verses)`.
 - **Validação de conteúdo:** cada versículo passa no sanitizador de schema. Inválidos são descartados e contabilizados em `ignored`.
-- **Deduplicação interna do arquivo:** se o próprio JSON trouxer duas entradas com a mesma referência, a última vence (mantém a invariante de referência única).
+- **Deduplicação interna do arquivo:** se o próprio JSON trouxer duas entradas com a mesma **referência + versão**, a última vence (mantém a invariante de identidade única).
 - **Arquivo vazio (M7):** se `verses.length === 0`, **ou** se todos os itens forem inválidos (`validVerses.length === 0`), a operação é **cancelada** e um modal de aviso é exibido:
   - sem entradas → “O arquivo está vazio. Nenhum dado foi importado.”
   - com entradas, mas nenhuma válida → “Nenhum versículo válido foi encontrado no arquivo. Nenhum dado foi importado.”
@@ -441,6 +454,7 @@ isStorageAvailable()
 ### 6.4 Exclusão total
 
 - Botão “Deletar dados” → `ConfirmDialog` com texto de consequência → `resetData()` + estado inicial + toast.
+- **v1.3:** a exclusão total apaga versículos e progressos, mas **preserva `settings`** (som e versão padrão), exatamente como o texto de confirmação informa.
 - Não apaga o arquivo exportado anteriormente.
 
 ---
@@ -451,6 +465,7 @@ isStorageAvailable()
 |---|---|---|
 | `/` | Home | **Início** |
 | `/cadastrar` | Cadastro de versículo | **Cadastrar** |
+| `/versiculos/:verseId/editar` | Edição de versículo (mesmo formulário) | **nenhum** |
 | `/versiculos` | Galeria | **Versículos** |
 | `/versiculos/:verseId/aprender` | Aprendizagem | **nenhum** |
 | `/versiculos/:verseId/revisar/organizacao` | Revisão — Organização | **nenhum** |
@@ -464,7 +479,8 @@ Regras:
 - Botão voltar da galeria → `/`; das telas de jogo → `/versiculos`.
 - O header é renderizado em **todas** as rotas (inclusive jogos), conforme requisito.
 - Rota de revisão só é acessível para versículos aprendidos; caso contrário, redireciona para a galeria com toast “Aprenda o versículo antes de revisar”.
-- Quiz exige **pelo menos 3 versículos cadastrados** (P3); senão, o botão fica desabilitado no modal e a rota redireciona para a galeria com toast explicativo.
+- Quiz exige **pelo menos 3 referências distintas** (versões diferentes do mesmo versículo não contam como opções separadas); senão, o botão fica desabilitado no modal e a rota redireciona para a galeria com toast explicativo.
+- **Editar:** `/versiculos/:verseId/editar` reutiliza o formulário de cadastro em modo de edição. O botão de edição existe apenas na galeria; alterações não salvas pedem confirmação ao voltar e disparam `beforeunload`.
 
 ### 7.1 Diagrama de navegação
 
@@ -708,18 +724,20 @@ Cinco círculos; selecionado recebe anel e check branco.
 |---|---|
 | `open` | `boolean` |
 | `referenceLabel` | `string` |
+| `translation` | `string` |
 | `onClose` | `() => void` |
 
 - Ícone de aviso (âmbar), título “Versículo já cadastrado”.
-- Texto: “Já existe um versículo com a referência **{referência}**. Não é permitido cadastrar duplicatas.”
-- Complemento: “Se quiser cadastrá-lo novamente, exclua manualmente a versão existente na galeria de versículos antes de cadastrar esta referência.”
+- Texto: “Já existe um versículo com a referência **{referência}** na versão **{versão}**. Não é permitido cadastrar duplicatas da mesma referência na mesma versão.”
+- Complemento: “Você pode cadastrar **{referência}** em outra versão da Bíblia. Se quiser substituir a versão existente, edite o versículo na galeria.”
 - Um único botão “Entendi” (fecha). Sem ação de exclusão automática (P4).
 
 ### 8.7 Aprendizagem
 
 | Componente | Props |
 |---|---|
-| `MemorizePanel` | `verse`, `hiddenIds`, `onToggleSegment`, `onHideAll`, `onRevealAll` |
+| `MemorizePanel` | `verse`, `hiddenIds`, `onToggleSegment`, `onHideAll`, `onRevealAll`, `onOpenFullscreen` |
+| `LearnFullscreen` | `open`, `onClose`, `verse`, `hiddenIds`, `onToggleSegment`, `onHideAll`, `onRevealAll`, `scale`, `onScaleChange` |
 | `KeywordCounter` | `count` |
 | `SegmentToggleCard` | `segment`, `hidden`, `onToggle` |
 
@@ -747,7 +765,7 @@ Cinco círculos; selecionado recebe anel e check branco.
 | `QuizOptionCard` | `letter`, `referenceLabel`, `text`, `selected`, `disabled`, `onSelect` |
 | `QuizFeedbackModal` | `open`, `correct`, `correctReference`, `onRetry`, `onBack` |
 
-- `letter`: A, B, C, D (com 3 versículos cadastrados existem apenas 3 opções: A–C).
+- `letter`: A, B, C, D (com 3 referências distintas existem apenas 3 opções: A–C).
 - Texto da opção com `line-clamp-2`.
 - Círculo de seleção à direita; selecionado = azul com check.
 - A ordem das opções é **sempre embaralhada**; nenhuma posição é fixa ou derivada da ordem de cadastro (P24).
@@ -845,7 +863,7 @@ min = prev ? prev.endToken + 1 : 0
 max = next ? next.startToken - 1 : total - 1
 ```
 
-**`buildQuizOptions`**: exige **3+ versículos**; retorna o alvo + **exatamente `min(4, total) - 1` distratores** sorteados entre os demais versículos, totalizando `min(4, total)` opções, sempre embaralhadas e com letras atribuídas após o embaralhamento (P3, P24). Ex.: total 3 → 1 alvo + 2 distratores; total 4+ → 1 alvo + 3 distratores.
+**`buildQuizOptions`**: exige **3+ referências distintas**; retorna o alvo + **exatamente `min(4, candidatos) - 1` distratores** sorteados entre os demais versículos, totalizando `min(4, candidatos)` opções, sempre embaralhadas e com letras atribuídas após o embaralhamento (P3, P24). Distratores nunca repetem a referência do alvo, mesmo em outra versão. Ex.: 3 referências → 1 alvo + 2 distratores; 4+ → 1 alvo + 3 distratores.
 
 ---
 
@@ -867,19 +885,25 @@ max = next ? next.startToken - 1 : total - 1
 
 **Estados**: nenhum (estático).
 
-### 10.2 Cadastro (`/cadastrar`)
+### 10.2 Cadastro (`/cadastrar`) e edição (`/versiculos/:id/editar`)
 
 **Layout**
-1. Header (Cadastrar ativo).
-2. `BackButton` “Voltar ao Menu” → `/`.
+1. Header (Cadastrar ativo no cadastro; nenhum ativo na edição, pois o match do header é exato).
+2. `BackButton` “Voltar ao Menu” → `/` no cadastro; na edição, volta para a galeria com confirmação se houver alterações não salvas.
 3. Card branco:
-   - Título “✏️ Cadastro de Versículo” + subtítulo “Divida o versículo em trechos fáceis e conecte cada parte ao seu emoji ilustrativo!”.
-   - Painel “Referência Bíblica:” (`surface-muted`) com selects de Livro, Capítulo, Versículo.
+   - Título “✏️ Cadastro de Versículo” (ou “✏️ Editar Versículo”) + subtítulo. No modo de edição, chips com a referência e a versão atuais.
+   - Painel “Referência Bíblica:” (`surface-muted`) com selects de **Versão**, Livro, Capítulo, Versículo. A versão inicial vem de `settings.translation`; a versão padrão é aplicada apenas ao cadastro.
    - Seção “❞ Trechos do Versículo”.
    - Lista de trechos (cards internos `surface-muted`).
    - Botão “+ Adicionar novo trecho”.
-   - Botão azul “Cadastrar Versículo” + texto auxiliar “Tudo pronto? Clique acima para cadastrar o versículo e gerar os jogos infantis!”.
+   - Botão azul “Cadastrar Versículo” (ou “Salvar alterações”) + texto auxiliar.
 4. Footer.
+
+**Modo de edição (v1.3)**
+- O formulário é o mesmo componente (`VerseFormPage`), com dados pré-preenchidos a partir do versículo salvo.
+- Enquanto referência e versão não mudam, o texto e os `tokens` salvos são a fonte — sem refetch silencioso. Mudar referência/versão recarrega o texto da API e limpa os trechos após confirmação.
+- `reviseVerse` recalcula texto, tokens e trechos, mas **preserva** `id`, `progress`, `createdAt`; `UPDATE_VERSE` faz o merge.
+- Salvar abre o modal de sucesso na variante “Versículo atualizado! ✅”.
 
 **Estado local**
 ```js
@@ -916,8 +940,8 @@ max = next ? next.startToken - 1 : total - 1
 - Botão habilitado quando: referência completa **e** `segments.length >= 3` **e** todos os trechos têm texto, emoji e cor.
 - Ao clicar:
   1. Valida invariantes (11.5). Se falhar → erros inline + toast; não salva.
-  2. **Duplicidade (P4):** se já existir versículo com a mesma referência (`bookId:chapter:verse`), abre `DuplicateVerseModal` e interrompe o salvamento. O modal informa que não é permitido duplicar e que o usuário deve excluir manualmente a versão existente na galeria antes de cadastrar novamente. Nenhuma exclusão automática é oferecida.
-  3. `addVerse({...})` com `progress` zerado.
+  2. **Duplicidade (P4):** se já existir versículo com a mesma referência **e a mesma versão** (`verseIdentityKey`), abre `DuplicateVerseModal` e interrompe o salvamento. A mesma referência em outra versão é permitida. O modal orienta editar o versículo existente na galeria se a intenção for substituí-lo. Nenhuma exclusão automática é oferecida.
+  3. `addVerse({...})` com `progress` zerado (ou `UPDATE_VERSE` no modo de edição).
   4. Abre `RegisterSuccessModal`:
      - Ícone de sucesso, “Versículo cadastrado com sucesso! 🎉”, referência.
      - Ações: “Continuar cadastrando” (fecha e reseta o formulário para o estado inicial) e “Ir para a galeria” (`/versiculos`).
@@ -953,21 +977,21 @@ max = next ? next.startToken - 1 : total - 1
 - Contagens recalculadas a partir da lista atual (exclusão reflete imediatamente).
 
 **Card**
-- Referência em destaque.
+- Referência em destaque + **pill da versão** (ex.: `ARA`) logo abaixo (v1.3).
 - Tag de status (aprendido/não aprendido ou revisado/não revisado) — **novo elemento**, abaixo da referência.
-- Lixeira no canto superior direito (`aria-label="Excluir versículo"`).
+- **Lápis** (`aria-label="Editar versículo"`) e lixeira no canto superior direito; o lápis navega para `/versiculos/:id/editar` e a lixeira abre a confirmação.
 - Faixa de emojis (até **3** emojis + chip `+N`) — P12.
 - Trecho do texto do versículo (`line-clamp-2`, com aspas).
 - Botão de ação:
   - modo `learn` → “Aprender versículo” → `/versiculos/:id/aprender`.
   - modo `review` → “Revisar versículo” → abre `ReviewModeModal`.
-- Card inteiro não é clicável (evita cliques acidentais); apenas o botão.
+- Card inteiro não é clicável (evita cliques acidentais); apenas os botões.
 
 **`ReviewModeModal`**
 - Título “Como você quer revisar?” + referência.
 - Botão “Organização” (ícone `ListOrdered`) → `/versiculos/:id/revisar/organizacao`.
 - Botão “Quiz” (ícone `Sparkles`) → `/versiculos/:id/revisar/quiz`.
-  - Desabilitado se `verses.length < 3` (P3), com legenda “Cadastre pelo menos 3 versículos para desbloquear o Quiz.”
+  - Desabilitado se houver **menos de 3 referências distintas** (P3), com legenda “Cadastre pelo menos 3 versículos de referências diferentes para desbloquear o Quiz.”
 - Fechar com X/Esc.
 
 **Exclusão**
@@ -986,15 +1010,18 @@ max = next ? next.startToken - 1 : total - 1
 3. Card do versículo:
    - Chip “🔑 N palavras-chave ativas” (N = nº de trechos).
    - Texto do versículo com trechos destacados (10.4.1).
-   - Chip escuro no canto inferior direito com ícone de livro + referência.
-4. Instrução “✋ Toque nos emojis para esconder ou revelar palavras!”.
-5. Fita de cards de emojis (4 colunas no desktop, 2 no mobile).
-6. Botões “🙈 Esconder tudo” (secundário) e “✨ Revelar tudo” (amarelo).
+   - Chip escuro no canto inferior direito com ícone de livro + referência + **pill da versão** (v1.3).
+4. Botão escuro de largura total “Modo tela cheia para a aula” (v1.3).
+5. Instrução “✋ Toque nos emojis para esconder ou revelar palavras!”.
+6. Fita de cards de emojis (4 colunas no desktop, 2 no mobile).
+7. Botões “🙈 Esconder tudo” (secundário) e “✨ Revelar tudo” (amarelo).
 
 **Estado local**
 ```js
 {
-  hiddenIds: Set<string>   // inicia vazio (todos visíveis)
+  hiddenIds: Set<string>,   // inicia vazio (todos visíveis); compartilhado com a tela cheia
+  fullscreenOpen: boolean,
+  textScale: 1 | 2 | 3      // padrão 2
 }
 ```
 
@@ -1013,12 +1040,21 @@ max = next ? next.startToken - 1 : total - 1
 
 **Acessibilidade**: cards são `<button>` com `aria-pressed`; texto oculto tem `aria-label` “Trecho oculto”.
 
+**10.4.2 Modo tela cheia (v1.3)**
+- Abre um overlay via portal, `role="dialog"`, `aria-modal="true"`, com foco preso e scroll do body travado.
+- Tenta `requestFullscreen()` quando disponível; se o navegador recusar, o overlay continua funcionando. Ao sair do fullscreen nativo, o overlay fecha; ao desmontar, o fullscreen nativo é encerrado.
+- Mostra apenas o cabeçalho de controles, o versículo e a bandeja de emojis — sem header/footer do app.
+- Controles: **A−/A+** com 3 níveis de tamanho (texto e emojis escalam juntos), “Esconder todos” / “Revelar todos” e “Sair da tela cheia”.
+- O `hiddenIds` é o mesmo da tela normal: esconder/revelar em um lugar reflete no outro.
+- Emojis do versículo e da bandeja usam tamanho fluido (`emSize`) para ficarem grandes em tablets distantes, sem perder a quebra de linha.
+- Fechamento por Esc, botão X ou saída do fullscreen nativo.
+
 ### 10.5 Revisão — Organização (`/versiculos/:id/revisar/organizacao`)
 
 **Layout**
 1. Header (nenhum ativo).
 2. `BackButton` “Voltar” → `/versiculos` (pill branco, alinhado à esquerda).
-3. Card superior: badge amarelo “⭐ DESAFIO: ORGANIZE”; **referência em destaque** (“João 3:16”, azul, 40–48px); subtítulo “Toque nos emojis abaixo para colocá-los na sequência certa da história bíblica!”.
+3. Card superior: badge amarelo “⭐ DESAFIO: ORGANIZE”; **referência em destaque** (“João 3:16”, azul, 40–48px); **pill “Versão {translation}”** (v1.3); subtítulo “Toque nos emojis abaixo para colocá-los na sequência certa da história bíblica!”.
 4. Card “📋 Sua Sequência:” + link “↺ Recomeçar”:
    - `N` slots vazios com “1º Emoji”, “2º Emoji”… (fundo `surface-strong`).
    - Slots preenchidos mostram emoji + rótulo (se houver) + “Toque para retirar”.
@@ -1089,11 +1125,12 @@ max = next ? next.startToken - 1 : total - 1
 
 **Geração das opções**
 - Correto = versículo da rota.
-- Distratores = **exatamente `min(4, verses.length) - 1`** outros versículos sorteados aleatoriamente.
-  - 3 versículos → 2 distratores (3 opções, A–C).
-  - 4 versículos → 3 distratores (4 opções, A–D).
-  - 5+ versículos → 3 distratores sorteados (4 opções, A–D).
-- Se `verses.length < 3` → rota redireciona para a galeria com toast (P3).
+- Distratores = **exatamente `min(4, candidatos) - 1`** outros versículos sorteados aleatoriamente, onde `candidatos` são versículos de **referência diferente** do alvo (outra versão da mesma referência não é distrator).
+  - 3 referências distintas → 2 distratores (3 opções, A–C).
+  - 4 referências → 3 distratores (4 opções, A–D).
+  - 5+ referências → 3 distratores sorteados (4 opções, A–D).
+- Se houver menos de 3 referências distintas → rota redireciona para a galeria com toast (P3).
+- Cada opção exibe referência, **pill da versão** e texto (v1.3).
 - **Embaralhamento obrigatório:** posições das opções sorteadas; letras atribuídas após o embaralhamento. Nenhuma ordem predefinida (por cadastro, referência, etc.) — P24.
 - Ao “Tentar novamente” → regenera distratores e embaralha novamente.
 - A sequência de emojis do desafio permanece na ordem correta do versículo (é a pista do quiz).
@@ -1119,7 +1156,7 @@ Sem design de referência — mesmo estilo do restante.
    - **Deletar dados** — “Apagar permanentemente todos os versículos e progressos.” → botão vermelho “Deletar tudo”.
 5. Card “Preferências”:
    - Toggle “Sons de feedback” (ligado por padrão) — P13.
-   - **Sem** seletor de tradução (P11 — ARA fixa).
+   - **Versão padrão da Bíblia** (v1.3): select com as 7 traduções suportadas; pré-selecionada ao cadastrar um novo versículo. O valor é preservado por “Deletar tudo”.
 6. Card “Sobre”: nome, versão, crédito da API.
 7. Footer.
 
@@ -1195,7 +1232,7 @@ Ordem de verificação e mensagens:
 | 5 | Cor definida em todos | “Escolha uma cor para o trecho {n}.” |
 | 6 | Rótulos tudo ou nada | “Preencha o rótulo de todos os trechos ou remova todos.” |
 | 7 | Sem sobreposição/ordem | “Os trechos estão em ordem inválida. Revise as seleções.” |
-| 8 | Duplicidade de referência (P4) | Abre `DuplicateVerseModal`: “Já existe um versículo com esta referência. Exclua a versão existente na galeria antes de cadastrar novamente.” |
+| 8 | Duplicidade de **referência + versão** (P4) | Abre `DuplicateVerseModal`: “Já existe um versículo com esta referência nesta versão. Cadastre em outra versão ou edite o versículo na galeria.” |
 
 - Botão desabilitado cobre 1–5; 6–8 são verificados no clique com erros inline.
 
@@ -1376,10 +1413,10 @@ Sintetizado via WebAudio (sem arquivos):
 - [ ] Dois CTAs navegam corretamente.
 - [ ] Visual fiel (badge, círculo do logo, divisor, botões com ícones).
 
-### 16.3 Cadastro
-- [ ] Livro/capítulo/versículo vêm da API/lista e populam em cascata.
+### 16.3 Cadastro e edição
+- [ ] Livro/capítulo/versículo vêm da API/lista e populam em cascata; o seletor de **Versão** recarrega o texto na versão escolhida.
 - [ ] “Adicionar novo trecho” bloqueado sem referência completa.
-- [ ] Trocar referência com trechos existentes pede confirmação e reseta ao confirmar.
+- [ ] Trocar referência ou versão com trechos existentes pede confirmação e reseta ao confirmar.
 - [ ] Popover lista tokens; seleção só contígua; tokens de outros trechos bloqueados.
 - [ ] Trecho 2 não inicia antes do fim do trecho 1.
 - [ ] “Selecionar todas”, “Limpar” e “Aplicar trecho” funcionam.
@@ -1388,9 +1425,10 @@ Sintetizado via WebAudio (sem arquivos):
 - [ ] Cadastro bloqueado com < 3 trechos.
 - [ ] Validações de texto/emoji/cor e rótulos tudo-ou-nada exibem mensagens.
 - [ ] Rótulo limitado a 24 caracteres.
-- [ ] Referência duplicada abre `DuplicateVerseModal` e não salva (P4).
+- [ ] Referência duplicada **na mesma versão** abre `DuplicateVerseModal` e não salva (P4); mesma referência em outra versão é aceita.
 - [ ] Sucesso abre modal com as duas opções; “Continuar” reseta o formulário.
-- [ ] Versículo salvo aparece na galeria com emojis e texto corretos.
+- [ ] Versículo salvo aparece na galeria com emojis, texto e pill da versão corretos.
+- [ ] Lápis na galeria abre `/versiculos/:id/editar` com os dados preenchidos; salvar preserva o progresso.
 
 ### 16.4 Galeria
 - [ ] Toggle alterna modos e recalcula badge/filtros.
@@ -1398,10 +1436,11 @@ Sintetizado via WebAudio (sem arquivos):
 - [ ] Filtro funciona nos dois modos.
 - [ ] Tag de status correta (bolinha / 1 check / 2 checks).
 - [ ] Modo revisão lista apenas aprendidos.
-- [ ] Lixeira no canto superior direito, com confirmação.
+- [ ] Lixeira e lápis no canto superior direito; lixeira confirma, lápis abre a edição.
 - [ ] Ação “Aprender” navega; “Revisar” abre modal com Organização e Quiz.
 - [ ] Faixa de emojis mostra no máximo 3 + chip `+N`.
-- [ ] Quiz bloqueado com menos de 3 versículos, com legenda explicativa.
+- [ ] Pill da versão visível em cada card.
+- [ ] Quiz bloqueado com menos de 3 referências distintas, com legenda explicativa.
 - [ ] Estados vazios corretos.
 
 ### 16.5 Aprendizagem
@@ -1414,6 +1453,9 @@ Sintetizado via WebAudio (sem arquivos):
 - [ ] “Revelar tudo” mostra todos, com som neutro e **sem** explosão.
 - [ ] Voltar retorna à galeria.
 - [ ] Versículo marcado como aprendido ao esconder todos os trechos pela 1ª vez (P1).
+- [ ] Botão “Modo tela cheia para a aula” abre o overlay com o versículo e os emojis ampliados.
+- [ ] A−/A+ alternam 3 níveis; esconder/revelar na tela cheia reflete na tela normal.
+- [ ] Esc, X e saída do fullscreen nativo fecham o overlay.
 
 ### 16.6 Organização
 - [ ] Referência em destaque substitui o texto longo.
@@ -1429,9 +1471,10 @@ Sintetizado via WebAudio (sem arquivos):
 ### 16.7 Quiz
 - [ ] Sem barra de progresso.
 - [ ] Sequência de emojis na ordem correta, sem rótulos.
-- [ ] 3 ou 4 opções (`min(4, total)`), com referência + texto em 2 linhas.
+- [ ] 3 ou 4 opções (`min(4, candidatos)`), com referência + **versão** + texto em 2 linhas.
 - [ ] Opções e letras sempre embaralhadas, sem ordem predefinida (P24).
-- [ ] Quantidade de distratores = `min(4, total) - 1`, sempre sorteados.
+- [ ] Quantidade de distratores = `min(4, candidatos) - 1`, sempre sorteados; outra versão da referência-alvo nunca aparece.
+- [ ] Menos de 3 referências distintas bloqueia a rota e o botão.
 - [ ] “Enviar Resposta” desabilitado sem seleção.
 - [ ] Acerto/erro exibem modal com “Tentar novamente” e “Voltar”.
 - [ ] Acerto marca revisado; erro não.
@@ -1443,10 +1486,11 @@ Sintetizado via WebAudio (sem arquivos):
 - [ ] Importar sem dados locais aplica direto e navega para a galeria.
 - [ ] Importar com dados locais abre modal Substituir/Mesclar, com os avisos corretos.
 - [ ] Cancelar o modal não altera nada.
-- [ ] Importação nunca altera as preferências (som etc.), em nenhuma das opções (M1).
+- [ ] Importação nunca altera as preferências (som, versão padrão etc.), em nenhuma das opções (M1).
 - [ ] Arquivo vazio (ou sem versículos válidos) exibe `EmptyFileModal` e cancela a operação (M7).
-- [ ] Mesclar substitui os locais em referências duplicadas; **toda** importação preserva as preferências locais.
-- [ ] Deletar tudo limpa o localStorage e reseta a UI.
+- [ ] Mesclar substitui os locais em referências duplicadas **na mesma versão**; versões diferentes coexistem; **toda** importação preserva as preferências locais.
+- [ ] Deletar tudo limpa versículos e progressos, preserva as preferências e reseta a UI.
+- [ ] Select de versão padrão altera a versão pré-selecionada no cadastro.
 - [ ] Toasts de sucesso/erro.
 
 ---
@@ -1461,15 +1505,15 @@ Sintetizado via WebAudio (sem arquivos):
 |---|---|---|
 | **P1** | Gatilho de “Aprendido” | Ao esconder **todos** os trechos pela primeira vez, individualmente ou via “Esconder tudo”. Revelar depois não desfaz. |
 | **P2** | Gatilho de “Revisado” | Somente ao **concluir com sucesso** Organização ou Quiz. Tentativas erradas não contam. |
-| **P3** | Mínimo e opções do Quiz | Exige **3+ versículos**. Opções = `min(4, total)`; distratores = **`min(4, total) - 1`**, sempre sorteados. Com 3 → A–C; com 4+ → A–D. |
-| **P4** | Duplicidade | Bloqueada com `DuplicateVerseModal`; o usuário deve excluir manualmente a versão existente. Sem exclusão automática. |
+| **P3** | Mínimo e opções do Quiz | Exige **3+ referências distintas** (versões diferentes do mesmo versículo não são opções separadas). Opções = `min(4, candidatos)`; distratores = **`min(4, candidatos) - 1`**, sempre sorteados. Com 3 → A–C; com 4+ → A–D. |
+| **P4** | Duplicidade | Bloqueada com `DuplicateVerseModal` quando **referência + versão** coincidem. A mesma referência em outra versão é permitida; para substituir, edite o versículo na galeria. Sem exclusão automática. |
 | **P5** | Rótulo | Máximo **24 caracteres**; opcional por trecho, mas “tudo ou nada” por versículo. |
 | **P6** | Header | “Início / Cadastrar / Versículos”; “Atividades” e “Professores” removidos. |
 | **P7** | Nomenclatura de dados | Botões **“Importar JSON”** e **“Exportar JSON”**. |
-| **P8** | Importação | Sem dados locais: importa direto, sem popup, e vai para a galeria. Com dados locais: modal **Substituir tudo** / **Mesclar** (duplicatas por referência são substituídas pelas do arquivo). Cancelar não altera nada. Preferências nunca são alteradas (M1). |
+| **P8** | Importação | Sem dados locais: importa direto, sem popup, e vai para a galeria. Com dados locais: modal **Substituir tudo** / **Mesclar** (duplicatas por **referência + versão** são substituídas pelas do arquivo). Cancelar não altera nada. Preferências nunca são alteradas (M1). |
 | **P9** | Logo | Usado **somente** no card de boas-vindas (abaixo da pílula, acima do título). Header/Footer usam ícone de livro. |
 | **P10** | Emojis | Imagens Apple via CDN, com fallback nativo. |
-| **P11** | Tradução | **ARA** fixa, sem seletor. |
+| **P11** | Tradução | ~~**ARA** fixa, sem seletor.~~ **Revogada na v1.3:** 7 traduções selecionáveis (`ARA`, `NAA`, `NTLH`, `VFL`, `NVT`, `ARC09`, `ACF11`), com versão padrão configurável. Identidade do versículo = referência + versão. |
 | **P12** | Emojis no card da galeria | Máximo **3** + chip `+N`. |
 | **P13** | Som | WebAudio sintetizado + toggle “Sons de feedback”. |
 | **P14** | Exclusão | Versículo excluído somente com `ConfirmDialog`. Importação não pede confirmação extra (o modal de importação já confirma). |
@@ -1490,7 +1534,7 @@ Sintetizado via WebAudio (sem arquivos):
 1. **P3 × spec anterior:** o mínimo do Quiz passou de 2 para **3** versículos; as opções passaram a ser `min(4, total)` e os distratores exatamente `min(4, total) - 1`, sempre sorteados. Atualizado em 7, 8.9, 9.3, 10.3 e 10.6.
 2. **P8 × spec anterior:** a importação deixou de ser “sempre substituir” e passou a ter dois caminhos (substituir/mesclar) + importação automática quando não há dados locais. Reescrito em 6.3 e 10.7.
 3. **P8/P14 × confirmação dupla:** não há segundo diálogo após escolher Substituir/Mesclar; o `ImportModeModal` é a confirmação. Ajustado em 6.3, 10.7 e 14.
-4. **P8 × P4 (duplicidade):** a mesclagem é a **única exceção** à regra de referência única — e, ao final, continua existindo apenas um versículo por referência (o do arquivo vence). Arquivos com referências repetidas internamente são deduplicados (última vence).
+4. **P8 × P4 (duplicidade):** a mesclagem é a **única exceção** à regra de referência única — e, ao final, continua existindo apenas um versículo por **referência + versão** (o do arquivo vence). Arquivos com chaves repetidas internamente são deduplicados (última vence).
 5. **P9 × design:** header e footer não usam mais o mascote; foi definido um ícone de livro como marca nesses locais. O logo permanece apenas no hero, na ordem pedida.
 6. **P10 × offline:** a fidelidade visual passa a depender da CDN de emojis; o fallback nativo cobre falhas de rede.
 7. **P11 × ARA:** o texto da ARA às vezes vem entre aspas simples (`'...'`). Foi adicionada remoção de aspas externas na sanitização (12.2) para não duplicar com as aspas decorativas.
@@ -1510,7 +1554,7 @@ Sintetizado via WebAudio (sem arquivos):
 | **M3** | Definição de “dados locais” | **Explicação:** o modal Substituir/Mesclar só serve para decidir o que fazer com os **versículos** que já existem no navegador. “Dados locais”, portanto, significa `verses.length > 0`. Preferências (ex.: som desligado) não são dados que possam ser substituídos ou mesclados — elas nunca são tocadas pela importação. Assim, quem só mexeu nas preferências, sem cadastrar versículos, não vê o modal: não há nada a perder. |
 | **M4** | Marca no Header/Footer | Ícone `BookOpenText` em círculo bege + nome “Versículos em Emojis”; PNG do mascote apenas na Home. |
 | **M5** | Modal de duplicidade | Apenas o botão “Entendi”, sem atalho para a galeria ou exclusão. |
-| **M6** | Quiz com exatamente 3 versículos | 3 opções (A–C): 1 correta + 2 distratores. |
+| **M6** | Quiz com exatamente 3 referências distintas | 3 opções (A–C): 1 correta + 2 distratores. Versões diferentes da mesma referência não contam. |
 | **M7** | Arquivo de importação vazio | Se não houver versículos (ou nenhum válido), exibe `EmptyFileModal` com a mensagem correspondente e **cancela** a operação; nada é alterado e o modal Substituir/Mesclar não aparece. |
 
 ### 17.4 Decisões de arquitetura
@@ -1525,6 +1569,18 @@ Sintetizado via WebAudio (sem arquivos):
 - Confete com canvas-confetti (emojis como partículas).
 - Nenhum HTML da API renderizado como HTML.
 - Sem backend, sem login, sem telemetria.
+
+### 17.5 Revisões da v1.3 (30/11/2026)
+
+| # | Tema | Mudança |
+|---|---|---|
+| R1 | Toggle da galeria no mobile | `SegmentedToggle` passou a aceitar `className` (sem `w-full`/`ml-auto` embutidos). A galeria usa `flex-col sm:flex-row`, com o toggle em linha própria no mobile — corrige o overflow de “Aprendizado/Revisão”. |
+| R2 | Versões da Bíblia | 7 traduções curadas (`ARA`, `NAA`, `NTLH`, `VFL`, `NVT`, `ARC09`, `ACF11`), seletor no cadastro/edição, versão padrão em Preferências, cache da API por versão. Revoga P11. |
+| R3 | Identidade e duplicidade | `verseIdentityKey` = `translation + bookId:chapter:verse`; usada em cadastro, storage, importação/mesclagem e quiz. A mesma referência em outra versão é válida. |
+| R4 | Edição de versículo | Rota `/versiculos/:verseId/editar` reutiliza o formulário (`VerseFormPage`), acessível pelo lápis na galeria. Preserva `id`, `progress` e `createdAt`; guarda de alterações não salvas. |
+| R5 | Quiz | Exige 3 **referências distintas**; distratores nunca repetem a referência do alvo, mesmo em outra versão; opções mostram a versão. |
+| R6 | Tela cheia | Overlay `LearnFullscreen` com portal, foco preso, `requestFullscreen` opcional, 3 níveis de tamanho (A−/A+) e bandeja de emojis ampliada. Revoga o descarte da seção 1.2. |
+| R7 | “Deletar tudo” | Preserva `settings` (som + versão padrão), alinhando o comportamento ao texto de confirmação. |
 
 ---
 
@@ -1640,4 +1696,4 @@ Arquivos compartilhados (`ui/`, `config/`, `lib/`) são **somente leitura** para
 
 ---
 
-**Fim do SPEC (v1.2).** Pendências P1–P25 e microdecisões M1–M7 aprovadas e incorporadas. Aguardando seu comando explícito para iniciar a Fase 2.
+**Fim do SPEC (v1.3).** Pendências P1–P25 e microdecisões M1–M7 aprovadas e incorporadas, com as revisões R1–R7 da v1.3.

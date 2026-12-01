@@ -13,7 +13,7 @@ import { useAppData } from '../context/AppDataContext'
 import { useToast } from '../context/ToastContext'
 import { useSound } from '../hooks/useSound'
 import { useEmojiBurst } from '../hooks/useEmojiBurst'
-import { buildQuizOptions } from '../lib/quiz'
+import { buildQuizOptions, hasEnoughQuizVerses } from '../lib/quiz'
 
 export function QuizPage() {
   const { verseId } = useParams()
@@ -47,11 +47,13 @@ export function QuizPage() {
       return
     }
 
-    if (verses.length < 3) {
-      toast.error('Cadastre pelo menos 3 versículos para desbloquear o Quiz.')
+    if (!hasEnoughQuizVerses(verses)) {
+      toast.error(
+        'Cadastre pelo menos 3 versículos de referências diferentes para desbloquear o Quiz.',
+      )
       navigate('/versiculos', { replace: true })
     }
-  }, [ready, verse, verses.length, toast, navigate])
+  }, [ready, verse, verses, toast, navigate])
 
   useEffect(() => {
     if (!verse) return
@@ -125,6 +127,7 @@ export function QuizPage() {
             key={option.verseId}
             letter={option.letter}
             referenceLabel={option.referenceLabel}
+            translation={option.translation}
             text={option.text}
             selected={selectedId === option.verseId}
             onSelect={() => setSelectedId(option.verseId)}
@@ -146,7 +149,11 @@ export function QuizPage() {
       <QuizFeedbackModal
         open={modalOpen}
         correct={Boolean(feedback?.correct)}
-        correctReference={verse.referenceLabel}
+        correctReference={
+          verse.translation
+            ? `${verse.referenceLabel} (${verse.translation})`
+            : verse.referenceLabel
+        }
         onRetry={retry}
         onBack={() => navigate('/versiculos')}
       />

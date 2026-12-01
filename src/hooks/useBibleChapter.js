@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import { fetchChapter, getApiErrorMessage } from '../services/bibleApi'
 
-export function useBibleChapter(bookId, chapter) {
+export function useBibleChapter(bookId, chapter, translation) {
   const [state, setState] = useState({
     verses: [],
     loading: false,
@@ -18,7 +18,7 @@ export function useBibleChapter(bookId, chapter) {
     let active = true
     setState((current) => ({ ...current, loading: true, error: null }))
 
-    fetchChapter(bookId, chapter)
+    fetchChapter(bookId, chapter, translation)
       .then((verses) => {
         if (!active) return
         setState({ verses, loading: false, error: null })
@@ -28,14 +28,14 @@ export function useBibleChapter(bookId, chapter) {
         setState({
           verses: [],
           loading: false,
-          error: getApiErrorMessage(error),
+          error: getApiErrorMessage(error, translation),
         })
       })
 
     return () => {
       active = false
     }
-  }, [bookId, chapter, attempt])
+  }, [bookId, chapter, translation, attempt])
 
   const retry = useCallback(() => setAttempt((value) => value + 1), [])
 

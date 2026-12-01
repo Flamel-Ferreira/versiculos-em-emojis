@@ -2,7 +2,12 @@ import { AlertTriangle } from 'lucide-react'
 import { Modal } from '../ui/Modal'
 import { Button } from '../ui/Button'
 
-export function DuplicateVerseModal({ open, referenceLabel, onClose }) {
+export function DuplicateVerseModal({
+  open,
+  referenceLabel,
+  translation,
+  onClose,
+}) {
   return (
     <Modal
       open={open}
@@ -19,12 +24,20 @@ export function DuplicateVerseModal({ open, referenceLabel, onClose }) {
       <div className="space-y-3 text-sm font-semibold leading-relaxed text-ink-soft">
         <p>
           Já existe um versículo com a referência{' '}
-          <strong className="text-ink">{referenceLabel}</strong>. Não é permitido
-          cadastrar duplicatas.
+          <strong className="text-ink">{referenceLabel}</strong>
+          {translation ? (
+            <>
+              {' '}
+              na versão <strong className="text-ink">{translation}</strong>
+            </>
+          ) : null}
+          . Não é permitido cadastrar duplicatas da mesma referência na mesma
+          versão.
         </p>
         <p>
-          Se quiser cadastrá-lo novamente, exclua manualmente a versão existente
-          na galeria de versículos antes de cadastrar esta referência.
+          Você pode cadastrar <strong className="text-ink">{referenceLabel}</strong>{' '}
+          em outra versão da Bíblia. Se quiser substituir a versão existente,
+          edite o versículo na galeria.
         </p>
       </div>
     </Modal>

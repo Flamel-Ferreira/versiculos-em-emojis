@@ -8,6 +8,9 @@ export function RegisterSuccessModal({
   referenceLabel,
   onClose,
   onContinue,
+  title = 'Versículo cadastrado com sucesso! 🎉',
+  primaryLabel = 'Continuar cadastrando',
+  secondaryLabel = 'Ir para a galeria',
 }) {
   const navigate = useNavigate()
 
@@ -15,21 +18,21 @@ export function RegisterSuccessModal({
     <Modal
       open={open}
       onClose={onClose}
-      title="Versículo cadastrado com sucesso! 🎉"
+      title={title}
       description={referenceLabel}
       size="sm"
       icon={<CheckCircle2 className="h-7 w-7" />}
     >
       <div className="flex flex-col gap-3">
         <Button variant="accent" fullWidth onClick={onContinue}>
-          Continuar cadastrando
+          {primaryLabel}
         </Button>
         <Button
           variant="secondary"
           fullWidth
           onClick={() => navigate('/versiculos')}
         >
-          Ir para a galeria
+          {secondaryLabel}
         </Button>
       </div>
     </Modal>

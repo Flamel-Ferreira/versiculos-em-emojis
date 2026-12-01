@@ -129,6 +129,20 @@ describe('importBackup', () => {
     expect(result.data.ignored).toBe(1)
   })
 
+  it('mantém a mesma referência em versões diferentes', async () => {
+    const ara = makeRawVerse({ id: 'ara' })
+    const ntlh = { ...makeRawVerse({ id: 'ntlh' }), translation: 'NTLH' }
+
+    const result = await importBackup(makeFile(makePayload([ara, ntlh])))
+
+    expect(result.data.ignored).toBe(0)
+    expect(result.data.verses).toHaveLength(2)
+    expect(result.data.verses.map((verse) => verse.translation).sort()).toEqual([
+      'ARA',
+      'NTLH',
+    ])
+  })
+
   it('ignora entradas inválidas e mantém as válidas', async () => {
     const result = await importBackup(
       makeFile(makePayload([makeRawVerse(), { foo: 'bar' }])),

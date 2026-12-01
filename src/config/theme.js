@@ -1,3 +1,5 @@
+import { DEFAULT_TRANSLATION } from './bible'
+
 export const APP_NAME = 'Versículos em Emojis'
 export const APP_ID = 'versiculos-em-emojis'
 export const SCHEMA_VERSION = 1
@@ -66,6 +68,6 @@ export function nextSegmentColor(index) {
 }
 
 export const DEFAULT_SETTINGS = {
-  translation: 'ARA',
+  translation: DEFAULT_TRANSLATION,
   soundEnabled: true,
 }

@@ -1,6 +1,6 @@
 import { Route, Routes } from 'react-router-dom'
 import { HomePage } from './pages/HomePage'
-import { RegisterVersePage } from './pages/RegisterVersePage'
+import { VerseFormPage } from './pages/VerseFormPage'
 import { GalleryPage } from './pages/GalleryPage'
 import { LearnPage } from './pages/LearnPage'
 import { OrganizePage } from './pages/OrganizePage'
@@ -12,8 +12,9 @@ export function AppRoutes() {
   return (
     <Routes>
       <Route path="/" element={<HomePage />} />
-      <Route path="/cadastrar" element={<RegisterVersePage />} />
+      <Route path="/cadastrar" element={<VerseFormPage />} />
       <Route path="/versiculos" element={<GalleryPage />} />
+      <Route path="/versiculos/:verseId/editar" element={<VerseFormPage />} />
       <Route path="/versiculos/:verseId/aprender" element={<LearnPage />} />
       <Route
         path="/versiculos/:verseId/revisar/organizacao"

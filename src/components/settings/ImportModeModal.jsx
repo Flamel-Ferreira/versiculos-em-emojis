@@ -58,14 +58,15 @@ export function ImportModeModal({
               <ArrowRight className="h-3.5 w-3.5" />
             </span>
             <span className="mt-1 block text-xs font-semibold leading-relaxed text-ink-soft">
-              Adiciona os versículos do arquivo aos atuais. Em caso de referências
-              duplicadas, os dados locais serão substituídos pelos do arquivo.
+              Adiciona os versículos do arquivo aos atuais. Em caso de mesma
+              referência e mesma versão, os dados locais serão substituídos
+              pelos do arquivo.
             </span>
           </span>
         </button>
 
         <p className="rounded-2xl bg-primary-soft px-4 py-3 text-xs font-bold text-[#8a5a00]">
-          Suas preferências (como o som) não serão alteradas.
+          Suas preferências (som e versão padrão) não serão alteradas.
         </p>
 
         <Button variant="secondary" fullWidth onClick={onCancel}>

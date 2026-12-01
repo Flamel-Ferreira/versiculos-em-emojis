@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { buildQuizOptions, getQuizOptionCount, OPTION_LETTERS } from './quiz'
+import {
+  buildQuizOptions,
+  getQuizOptionCount,
+  hasEnoughQuizVerses,
+  OPTION_LETTERS,
+} from './quiz'
 
 function makeVerse(index) {
   return {
@@ -11,6 +16,16 @@ function makeVerse(index) {
 
 function makeVerses(total) {
   return Array.from({ length: total }, (_, index) => makeVerse(index + 1))
+}
+
+function makeRefVerse(id, chapter, translation = 'ARA') {
+  return {
+    id,
+    reference: { bookId: 19, chapter, verse: 1 },
+    referenceLabel: `Salmos ${chapter}:1`,
+    translation,
+    fullText: `Texto ${id}`,
+  }
 }
 
 describe('buildQuizOptions', () => {
@@ -70,6 +85,37 @@ describe('buildQuizOptions', () => {
       referenceLabel: verses[2].referenceLabel,
       text: verses[2].fullText,
     })
+  })
+
+  it('nunca usa a mesma referência em outra versão como distrator', () => {
+    const target = makeRefVerse('alvo', 1)
+    const mesmaReferencia = makeRefVerse('outra-versao', 1, 'NTLH')
+    const outro1 = makeRefVerse('outro-1', 2)
+    const outro2 = makeRefVerse('outro-2', 3)
+
+    const options = buildQuizOptions(target, [
+      target,
+      mesmaReferencia,
+      outro1,
+      outro2,
+    ])
+
+    expect(options).toHaveLength(3)
+    expect(options.map((option) => option.verseId)).not.toContain(
+      'outra-versao',
+    )
+  })
+
+  it('exige 3 referências distintas para gerar o quiz', () => {
+    const a = makeRefVerse('a', 1)
+    const b = makeRefVerse('b', 1, 'NTLH')
+    const c = makeRefVerse('c', 1, 'NAA')
+
+    expect(buildQuizOptions(a, [a, b, c])).toEqual([])
+    expect(hasEnoughQuizVerses([a, b, c])).toBe(false)
+    expect(
+      hasEnoughQuizVerses([a, makeRefVerse('d', 2), makeRefVerse('e', 3)]),
+    ).toBe(true)
   })
 })
 

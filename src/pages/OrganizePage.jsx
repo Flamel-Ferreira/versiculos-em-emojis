@@ -74,6 +74,11 @@ export function OrganizePage() {
         <h1 className="text-3xl font-black tracking-tight text-accent sm:text-4xl">
           {verse.referenceLabel}
         </h1>
+        <p className="flex items-center justify-center">
+          <span className="inline-flex items-center rounded-full bg-surface-muted px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-ink-soft">
+            Versão {verse.translation}
+          </span>
+        </p>
         <p className="mx-auto max-w-2xl text-sm font-semibold leading-relaxed text-muted">
           Toque nos emojis abaixo para colocá-los na sequência certa da história
           bíblica!
