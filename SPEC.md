@@ -68,7 +68,7 @@ Aplicação web infantil para **memorização de versículos bíblicos com emoji
 | Rotas | **react-router-dom 7** (`BrowserRouter`, `Routes`, `Route`) | Rotas declarativas simples. |
 | Estilo | **Tailwind CSS 4** (`@tailwindcss/vite`) + tokens em `@theme` | Utilitários + design tokens. |
 | Ícones | **lucide-react** | Ícones de linha equivalentes aos do design. |
-| Emojis (picker) | **@emoji-mart/data + @emoji-mart/react + emoji-mart** | Catálogo Unicode completo (estilo WhatsApp), busca e i18n pt. |
+| Emojis (picker) | **@emoji-mart/data + @emoji-mart/react + emoji-mart** | Catálogo Unicode completo (estilo WhatsApp), busca em inglês e em pt-BR (mapa local gerado do `emojibase-data`) e i18n pt. |
 | Emojis (render) | **emoji-datasource-apple** via CDN (imagens) com fallback nativo | Fidelidade visual ao protótipo (emojis estilo Apple). |
 | Explosão de emojis | **canvas-confetti** (`shapeFromText`) | Partículas performáticas em tela cheia. |
 | Drag & drop | **@dnd-kit/core + @dnd-kit/sortable + @dnd-kit/utilities** | Acessível, suporta arrastar entre listas e reordenar. |
@@ -585,6 +585,9 @@ Usado nas telas de jogo (barra branca arredondada com voltar à esquerda e títu
 | `size` | `number` | Tamanho do emoji |
 
 - Abre `Popover` com `<Picker>` do emoji-mart (`locale="pt"`, `perLine={8}`, `previewPosition="none"`, `theme="light"`).
+- **Busca em português:** `loadPortugueseEmojiData()` importa `src/data/emojiPt.json` sob demanda (chunk separado) e mescla rótulos/tags em pt-BR aos `keywords` do emoji-mart, sem remover o inglês. Cada palavra vira um termo próprio (com e sem acento), porque a busca do emoji-mart exige prefixo.
+- Enquanto o mapa carrega, o popover mostra “Carregando emojis…”. Se o chunk falhar, o picker abre com os dados em inglês.
+- O mapa é gerado por `npm run emoji:pt` a partir do `emojibase-data@18` (MIT), somente com hexcode, rótulo e tags dos emojis presentes no emoji-mart.
 - Fecha ao selecionar, Esc ou clique fora.
 - Sem emoji selecionado → ícone `SmilePlus` + “Escolher emoji”.
 
@@ -1426,6 +1429,7 @@ Sintetizado via WebAudio (sem arquivos):
 - [ ] Cadastro bloqueado com < 3 trechos.
 - [ ] Validações de texto/emoji/cor e rótulos tudo-ou-nada exibem mensagens.
 - [ ] Rótulo limitado a 24 caracteres.
+- [ ] Busca do picker encontra emojis por termos em português (com e sem acento) e continua aceitando inglês.
 - [ ] Referência duplicada **na mesma versão** abre `DuplicateVerseModal` e não salva (P4); mesma referência em outra versão é aceita.
 - [ ] Sucesso abre modal com as duas opções; “Continuar” reseta o formulário.
 - [ ] Versículo salvo aparece na galeria com emojis, texto e pill da versão corretos.
@@ -1583,6 +1587,8 @@ Sintetizado via WebAudio (sem arquivos):
 | R5 | Quiz | Exige 3 **referências distintas**; distratores nunca repetem a referência do alvo, mesmo em outra versão; opções mostram a versão. |
 | R6 | Tela cheia | Overlay `LearnFullscreen` com portal, foco preso, `requestFullscreen` opcional, 3 níveis de tamanho (A−/A+) e bandeja de emojis ampliada. Revoga o descarte da seção 1.2. |
 | R7 | “Deletar tudo” | Preserva `settings` (som + versão padrão), alinhando o comportamento ao texto de confirmação. |
+| R8 | Cards da Organização | Pool e slots usam o mesmo card vertical: área colorida do emoji em toda a largura, emoji ampliado (48–64px) e rótulo/status abaixo. |
+| R9 | Busca de emojis em pt-BR | Mapa local enxuto gerado do `emojibase-data` (`npm run emoji:pt`), carregado sob demanda e mesclado aos `keywords` do emoji-mart. Inglês preservado; fallback para inglês se o chunk falhar. |
 
 ---
 
@@ -1698,4 +1704,4 @@ Arquivos compartilhados (`ui/`, `config/`, `lib/`) são **somente leitura** para
 
 ---
 
-**Fim do SPEC (v1.3).** Pendências P1–P25 e microdecisões M1–M7 aprovadas e incorporadas, com as revisões R1–R7 da v1.3.
+**Fim do SPEC (v1.3).** Pendências P1–P25 e microdecisões M1–M7 aprovadas e incorporadas, com as revisões R1–R9 da v1.3.

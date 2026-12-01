@@ -1,10 +1,11 @@
-import { useRef, useState } from 'react'
+import { useCallback, useRef, useState } from 'react'
 import data from '@emoji-mart/data'
 import Picker from '@emoji-mart/react'
 import { SmilePlus } from 'lucide-react'
 import { Emoji } from './Emoji'
 import { Popover } from '../ui/Popover'
 import { getSegmentColor } from '../../config/theme'
+import { loadPortugueseEmojiData } from '../../lib/emojiPt'
 import { cn } from '../../lib/cn'
 
 export function EmojiPickerButton({
@@ -15,15 +16,33 @@ export function EmojiPickerButton({
   className,
 }) {
   const [open, setOpen] = useState(false)
+  const [ptData, setPtData] = useState(null)
+  const [ptFailed, setPtFailed] = useState(false)
   const anchorRef = useRef(null)
   const color = getSegmentColor(colorId)
+
+  const ensurePortuguese = useCallback(() => {
+    if (ptData || ptFailed) return
+
+    loadPortugueseEmojiData(data)
+      .then(setPtData)
+      .catch(() => setPtFailed(true))
+  }, [ptData, ptFailed])
+
+  function handleToggle() {
+    const next = !open
+    setOpen(next)
+    if (next) ensurePortuguese()
+  }
 
   return (
     <>
       <button
         ref={anchorRef}
         type="button"
-        onClick={() => setOpen((current) => !current)}
+        onClick={handleToggle}
+        onPointerEnter={ensurePortuguese}
+        onFocus={ensurePortuguese}
         aria-haspopup="dialog"
         aria-expanded={open}
         aria-label={value ? `Emoji selecionado: ${value}` : 'Escolher emoji'}
@@ -50,18 +69,31 @@ export function EmojiPickerButton({
         width={352}
       >
         <div className="emoji-picker-wrapper overflow-hidden rounded-2xl">
-          <Picker
-            data={data}
-            locale="pt"
-            perLine={8}
-            previewPosition="none"
-            skinTonePosition="none"
-            theme="light"
-            onEmojiSelect={(emoji) => {
-              onChange?.(emoji?.native ?? '')
-              setOpen(false)
-            }}
-          />
+          {ptData || ptFailed ? (
+            <Picker
+              data={ptData ?? data}
+              locale="pt"
+              perLine={8}
+              previewPosition="none"
+              skinTonePosition="none"
+              theme="light"
+              onEmojiSelect={(emoji) => {
+                onChange?.(emoji?.native ?? '')
+                setOpen(false)
+              }}
+            />
+          ) : (
+            <div
+              role="status"
+              className="flex h-[420px] w-full items-center justify-center gap-2 text-sm font-bold text-muted"
+            >
+              <span
+                aria-hidden="true"
+                className="h-4 w-4 animate-spin rounded-full border-2 border-muted/30 border-t-muted"
+              />
+              Carregando emojis…
+            </div>
+          )}
         </div>
       </Popover>
     </>

@@ -30,13 +30,15 @@ Abra o endereço exibido pelo Vite (por padrão `http://localhost:5173`).
 | `npm run build` | Build de produção em `dist/` |
 | `npm run preview` | Pré-visualiza o build de produção |
 | `npm test` | Executa os testes unitários (Vitest) |
+| `npm run emoji:pt` | Regenera o mapa de busca de emojis em português |
 
 ## Funcionalidades
 
 - **Início** — card de boas-vindas com o mascote e atalhos para cadastrar ou escolher um jogo.
 - **Cadastrar / Editar** — referência em cascata (livro → capítulo → versículo) via API pública
   [bolls.life](https://bolls.life), com **7 versões da Bíblia** (ARA, NAA, NTLH, VFL, NVT, ARC,
-  ACF), seleção contígua de palavras, emoji (catálogo completo), cor e rótulo opcional por trecho.
+  ACF), seleção contígua de palavras, emoji (catálogo completo, com busca em português e inglês),
+  cor e rótulo opcional por trecho.
   Exige pelo menos 3 trechos e bloqueia duplicatas da **mesma referência na mesma versão**. O lápis
   da galeria abre o mesmo formulário em modo de edição, preservando o progresso.
 - **Versículos** — galeria com modos Aprendizado/Revisão, filtros por status, contadores,
@@ -69,12 +71,17 @@ Abra o endereço exibido pelo Vite (por padrão `http://localhost:5173`).
 - React Router 7
 - Tailwind CSS 4 (tokens em `@theme`)
 - emoji-mart (seleção) + imagens Apple via CDN (renderização, com fallback nativo)
+- emojibase-data (MIT) como fonte do mapa de busca em português, carregado sob demanda
 - dnd-kit (arrastar-e-soltar)
 - canvas-confetti (explosão de emojis)
 - Vitest (testes unitários)
 
 > O React foi fixado em 18.3.1 por compatibilidade de peer dependency com o emoji-mart. O
 > restante da stack segue o `SPEC.md`.
+>
+> A busca em português usa um recorte de `emojibase-data@18` (licença MIT) em
+> `src/data/emojiPt.json`, carregado só quando o picker abre. Para regenerar após atualizar o
+> emoji-mart, rode `npm run emoji:pt`.
 
 ## Estrutura
 
