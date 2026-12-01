@@ -34,8 +34,8 @@ export function SequenceCard({
       {...listeners}
       {...attributes}
       className={cn(
-        'relative flex w-full touch-none select-none items-center gap-2 rounded-2xl border bg-surface p-2.5 text-left shadow-[var(--shadow-soft)] transition',
-        variant === 'slot' && 'flex-col gap-1.5 py-3 text-center',
+        'relative flex w-full touch-none select-none flex-col rounded-2xl border bg-surface p-2 text-left shadow-[var(--shadow-soft)] transition',
+        variant === 'slot' && 'text-center',
         state === 'correct' && 'border-success/40 bg-success-soft',
         state === 'wrong' && 'animate-shake border-danger/50 bg-danger-soft',
         isDragging && 'z-50 opacity-70',
@@ -44,34 +44,40 @@ export function SequenceCard({
       )}
     >
       {variant === 'slot' && position != null ? (
-        <span className="absolute left-2 top-2 flex h-5 w-5 items-center justify-center rounded-full bg-surface-muted text-[10px] font-black text-muted">
+        <span className="absolute left-3 top-3 z-10 flex h-6 w-6 items-center justify-center rounded-full bg-surface/95 text-[11px] font-black text-ink shadow-[var(--shadow-soft)]">
           {position + 1}
         </span>
       ) : null}
 
       <span
-        className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+        className="relative flex aspect-[3/2] w-full items-center justify-center rounded-xl"
         style={{ backgroundColor: color.soft, boxShadow: `inset 0 0 0 1px ${color.chip}` }}
       >
-        <Emoji char={segment.emoji} size={28} decorative />
-      </span>
+        <Emoji
+          char={segment.emoji}
+          emSize="clamp(3rem, 10vw, 4rem)"
+          decorative
+        />
 
-      <span className="min-w-0 flex-1">
-        <span className="block truncate text-xs font-extrabold text-ink">
-          {segment.label ?? 'Emoji'}
-        </span>
-        {variant === 'slot' ? (
-          <span className="block text-[10px] font-bold text-muted">
-            {locked ? 'Correto!' : 'Toque para retirar'}
+        {state === 'correct' ? (
+          <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-surface/95 text-success shadow-[var(--shadow-soft)]">
+            <Check className="h-3.5 w-3.5" />
           </span>
         ) : null}
       </span>
 
-      {state === 'correct' ? (
-        <Check className="h-4 w-4 shrink-0 text-success" />
-      ) : (
-        <GripVertical className="h-4 w-4 shrink-0 text-muted/50" />
-      )}
+      <span className="flex w-full min-w-0 items-center justify-center gap-1 px-1 pt-2">
+        <span className="min-w-0 truncate text-center text-xs font-extrabold text-ink">
+          {segment.label ?? 'Emoji'}
+        </span>
+        <GripVertical className="h-3.5 w-3.5 shrink-0 text-muted/50" />
+      </span>
+
+      {variant === 'slot' ? (
+        <span className="block w-full pb-0.5 text-center text-[10px] font-bold text-muted">
+          {locked ? 'Correto!' : 'Toque para retirar'}
+        </span>
+      ) : null}
     </button>
   )
 }

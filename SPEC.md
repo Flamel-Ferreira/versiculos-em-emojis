@@ -757,6 +757,7 @@ Cinco círculos; selecionado recebe anel e check branco.
 - `pool`: `segmentId[]` embaralhado.
 - DnD com `DndContext` + `SortableContext`; cartões com handle de 6 pontos.
 - Feedback por trecho: `'correct' | 'wrong' | null`.
+- `SequenceCard` é **vertical** nos dois contextos: a área colorida do emoji ocupa toda a largura do card (proporção 3:2), o emoji é ampliado (~48–64px) e o rótulo/status fica abaixo. O número do slot e o check de acerto são sobrepostos nos cantos.
 
 ### 8.9 Revisão — Quiz
 
@@ -1056,10 +1057,10 @@ max = next ? next.startToken - 1 : total - 1
 2. `BackButton` “Voltar” → `/versiculos` (pill branco, alinhado à esquerda).
 3. Card superior: badge amarelo “⭐ DESAFIO: ORGANIZE”; **referência em destaque** (“João 3:16”, azul, 40–48px); **pill “Versão {translation}”** (v1.3); subtítulo “Toque nos emojis abaixo para colocá-los na sequência certa da história bíblica!”.
 4. Card “📋 Sua Sequência:” + link “↺ Recomeçar”:
-   - `N` slots vazios com “1º Emoji”, “2º Emoji”… (fundo `surface-strong`).
-   - Slots preenchidos mostram emoji + rótulo (se houver) + “Toque para retirar”.
+   - `N` slots vazios com “1º Emoji”, “2º Emoji”… (fundo `surface-strong`) e “Arraste para cá”.
+   - Slots preenchidos usam card vertical: emoji grande sobre fundo colorido ocupando toda a largura, com rótulo (se houver) e “Toque para retirar” abaixo.
    - Divisor com dica dinâmica: `💡 Dica: Comece por "{primeiros ~32 caracteres do trecho 1}…"`.
-5. Card “🔀 Emojis Embaralhados:” com os cards restantes (emoji + rótulo quando existir).
+5. Card “🔀 Emojis Embaralhados:” com os cards restantes no mesmo formato vertical (emoji grande + rótulo quando existir).
 6. Botão “🚀 Conferir Ordem” (desabilitado até todos os slots preenchidos).
 7. Modal de sucesso.
 
@@ -1459,6 +1460,7 @@ Sintetizado via WebAudio (sem arquivos):
 
 ### 16.6 Organização
 - [ ] Referência em destaque substitui o texto longo.
+- [ ] Cards são verticais, com o emoji grande ocupando toda a largura da área colorida e o rótulo abaixo.
 - [ ] Cards começam embaralhados e nunca na ordem correta.
 - [ ] Clique posiciona no primeiro slot vazio; clique no slot devolve.
 - [ ] Arrastar entre pool/slots e trocar posições funciona.

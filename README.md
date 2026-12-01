@@ -46,7 +46,7 @@ Abra o endereço exibido pelo Vite (por padrão `http://localhost:5173`).
   aprendido ao esconder todos os trechos pela primeira vez. Inclui **modo tela cheia** para a aula,
   com texto e emojis ampliados e 3 níveis de tamanho (A−/A+).
 - **Organização** — ordenação por clique ou arrastar-e-soltar (mouse, toque e teclado), com
-  feedback de acerto/erro e modal de conclusão.
+  cards verticais de emoji grande e feedback de acerto/erro e modal de conclusão.
 - **Quiz** — identifica o versículo pela sequência de emojis. Opções sempre embaralhadas
   (3 ou 4 alternativas, conforme o total cadastrado) e distratores de referências distintas.
   Erros não marcam como revisado.

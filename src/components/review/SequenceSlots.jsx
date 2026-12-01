@@ -15,14 +15,21 @@ function EmptySlot({ index }) {
     <div
       ref={setNodeRef}
       className={cn(
-        'flex min-h-[92px] flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed border-surface-strong bg-surface-strong/40 p-2 text-center transition',
+        'flex w-full flex-col rounded-2xl border-2 border-dashed border-surface-strong bg-surface-strong/40 p-2 text-center transition',
         isOver && 'border-accent bg-accent-soft',
       )}
     >
-      <span className="flex h-7 w-7 items-center justify-center rounded-full bg-surface text-xs font-black text-muted">
-        {index + 1}º
+      <span className="flex aspect-[3/2] w-full items-center justify-center rounded-xl">
+        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-surface text-sm font-black text-muted">
+          {index + 1}º
+        </span>
       </span>
-      <span className="text-[11px] font-extrabold text-muted">Emoji</span>
+      <span className="flex w-full min-w-0 items-center justify-center pt-2">
+        <span className="text-xs font-extrabold text-muted">Emoji</span>
+      </span>
+      <span className="block w-full pb-0.5 text-[10px] font-bold text-muted/70">
+        Arraste para cá
+      </span>
     </div>
   )
 }
